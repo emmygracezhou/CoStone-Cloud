@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CoCloud.ai — High-Performance GPU Infrastructure for AI</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23faf8f3'/%3E%3Cpath d='M14 14h22v36H14z M22 22v20h14' fill='none' stroke='%23111111' stroke-width='6' stroke-linejoin='miter'/%3E%3Ccircle cx='30' cy='32' r='4' fill='%23d8351f'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500;700&family=Geist:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #faf8f3;            /* warm off-white, Together/Modal feel */
+    --bg-elevated: #f1eee4;   /* slightly darker warm panel */
+    --bg-card: #ffffff;       /* pure white for elevated cards */
+    --border: #e6e2d6;        /* hairline */
+    --border-bright: #d2cdbe; /* stronger hairline */
+    --text: #111111;          /* near black */
+    --text-dim: #5d5b54;      /* warm body gray */
+    --text-mute: #9a968b;     /* muted metadata */
+    --accent: #d8351f;        /* matches the .ai red in the logo */
+    --accent-soft: #b8281b;   /* darker hover */
+    --on-accent: #ffffff;     /* text/icons on red surfaces */
+    --green: #137a4b;         /* readable green on light */
+    --yellow: #b58900;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .serif { font-family: 'Instrument Serif', serif; font-weight: 400; }
+
+  /* === Grain Overlay === */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* === Nav === */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 20px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(250, 248, 243, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .logo img {
+    display: block;
+    height: 28px;
+    width: auto;
+  }
+
+  footer .logo img {
+    height: 32px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 32px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 13px;
+    text-decoration: none;
+    transition: all 0.2s;
+    box-shadow: 0 1px 2px rgba(216, 53, 31, 0.18);
+  }
+
+  .nav-cta:hover {
+    background: var(--accent-soft);
+    color: var(--on-accent);
+  }
+
+  /* === Hero === */
+  .hero {
+    min-height: 100vh;
+    padding: 140px 32px 80px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60%;
+    height: 100%;
+    background:
+      radial-gradient(ellipse at top right, rgba(216, 53, 31, 0.10), transparent 55%),
+      radial-gradient(ellipse at 80% 30%, rgba(255, 184, 120, 0.18), transparent 60%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 1px solid var(--border-bright);
+    border-radius: 100px;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+    width: fit-content;
+    background: var(--bg-card);
+    box-shadow: 0 1px 0 rgba(17, 17, 17, 0.02);
+  }
+
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(19, 122, 75, 0.15);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .hero h1 {
+    font-family: 'Geist', sans-serif;
+    font-weight: 200;
+    font-size: clamp(48px, 8vw, 112px);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    margin-bottom: 32px;
+    max-width: 1200px;
+  }
+
+  .hero h1 .accent {
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--accent);
+    font-size: 1.05em;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 580px;
+    margin-bottom: 48px;
+    line-height: 1.5;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 80px;
+  }
+
+  .btn-primary, .btn-secondary {
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 14px;
+    text-decoration: none;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(17, 17, 17, 0.08);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--text);
+    background: #fff;
+  }
+
+  .arrow {
+    transition: transform 0.2s;
+  }
+
+  .btn-primary:hover .arrow,
+  .btn-secondary:hover .arrow {
+    transform: translateX(3px);
+  }
+
+  /* === Hero Live Stats === */
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 0;
+  }
+
+  .stat {
+    padding: 0 24px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat:last-child { border-right: none; }
+  .stat:first-child { padding-left: 0; }
+
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+
+  .stat-unit {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-left: 4px;
+  }
+
+  .stat-meta {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .stat-meta .green { color: var(--green); }
+
+  /* === Section Layout === */
+  section {
+    padding: 120px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 64px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+  }
+
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    font-size: clamp(36px, 5vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .section-title em {
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .section-meta {
+    color: var(--text-dim);
+    font-size: 13px;
+    text-align: right;
+    max-width: 280px;
+  }
+
+  /* === Products Grid === */
+  .products {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .product-card {
+    background: var(--bg-card);
+    padding: 40px;
+    position: relative;
+    transition: background 0.3s, transform 0.3s;
+  }
+
+  .product-card:hover {
+    background: #fff;
+  }
+
+  .product-card.featured {
+    background: linear-gradient(180deg, rgba(216, 53, 31, 0.06), var(--bg-card) 60%);
+  }
+
+  .product-card.featured:hover {
+    background: linear-gradient(180deg, rgba(216, 53, 31, 0.10), #fff 60%);
+  }
+
+  .product-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    padding: 4px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 100px;
+    background: rgba(216, 53, 31, 0.04);
+  }
+
+  .product-title {
+    font-family: 'Geist', sans-serif;
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+
+  .product-desc {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 32px;
+    min-height: 42px;
+  }
+
+  .product-specs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .spec-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+    font-size: 13px;
+  }
+
+  .spec-row:last-child { border: none; }
+
+  .spec-label {
+    color: var(--text-dim);
+  }
+
+  .spec-value {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .product-price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .price-amount {
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    font-size: 48px;
+    letter-spacing: -0.03em;
+  }
+
+  .price-currency {
+    color: var(--text-dim);
+    font-size: 16px;
+  }
+
+  .price-period {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-left: 4px;
+  }
+
+  .product-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--text);
+    transition: all 0.2s;
+  }
+
+  .product-cta:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .product-card.featured .product-cta {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .product-card.featured .product-cta:hover {
+    color: var(--accent-soft);
+    border-color: var(--accent-soft);
+  }
+
+  /* === Performance Section === */
+  .perf-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: start;
+  }
+
+  .perf-narrative {
+    position: sticky;
+    top: 120px;
+  }
+
+  .perf-narrative h3 {
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    font-size: 40px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+
+  .perf-narrative h3 em {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .perf-narrative p {
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .perf-narrative .source {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .perf-narrative .source a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .perf-table-wrap {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+
+  .perf-table-header {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .perf-row {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    font-size: 14px;
+    transition: background 0.2s;
+  }
+
+  .perf-row:hover {
+    background: var(--bg-elevated);
+  }
+
+  .perf-row:last-child { border-bottom: none; }
+
+  .perf-model {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .perf-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .perf-bar-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .perf-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: barFill 1.4s ease-out forwards;
+    transform-origin: left;
+  }
+
+  @keyframes barFill {
+    from { transform: scaleX(0); }
+  }
+
+  .perf-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .perf-margin {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  /* === Why Us === */
+  .why-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .why-card {
+    background: var(--bg-card);
+    padding: 40px 32px;
+    transition: background 0.2s;
+  }
+
+  .why-card:hover {
+    background: #fff;
+  }
+
+  .why-num {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-size: 64px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 24px;
+    font-weight: 400;
+  }
+
+  .why-title {
+    font-family: 'Geist', sans-serif;
+    font-weight: 400;
+    font-size: 22px;
+    margin-bottom: 16px;
+    letter-spacing: -0.01em;
+  }
+
+  .why-body {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .why-body strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+
+  /* === Quote Strip === */
+  .quote-strip {
+    padding: 120px 32px;
+    text-align: center;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .quote-strip blockquote {
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400;
+    font-size: clamp(32px, 4vw, 56px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .quote-strip blockquote em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .quote-attr {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-mute);
+    margin-top: 32px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* === CTA Section === */
+  .cta-section {
+    padding: 120px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .cta-box {
+    border: 1px solid var(--border-bright);
+    background: linear-gradient(135deg, #ffffff, var(--bg-elevated));
+    padding: 80px 64px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(17, 17, 17, 0.03);
+  }
+
+  .cta-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60%;
+    height: 100%;
+    background:
+      radial-gradient(ellipse at right, rgba(216, 53, 31, 0.12), transparent 65%),
+      radial-gradient(ellipse at 70% 60%, rgba(255, 184, 120, 0.18), transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-content {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .cta-content h2 {
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    font-size: clamp(36px, 4.5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+
+  .cta-content h2 em {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .cta-content p {
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .contact-form input,
+  .contact-form select,
+  .contact-form textarea {
+    background: #ffffff;
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    padding: 14px 16px;
+    font-family: 'Geist', sans-serif;
+    font-size: 14px;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .contact-form input:focus,
+  .contact-form select:focus,
+  .contact-form textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .contact-form input::placeholder,
+  .contact-form textarea::placeholder {
+    color: var(--text-mute);
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .contact-form button {
+    background: var(--accent);
+    color: var(--on-accent);
+    border: none;
+    padding: 14px 28px;
+    font-family: 'Geist', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+
+  .contact-form button:hover {
+    background: var(--accent-soft);
+  }
+
+  .contact-direct {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .contact-direct a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  /* === Footer === */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 48px 32px 32px;
+    margin-top: 80px;
+  }
+
+  .footer-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+    margin-bottom: 48px;
+  }
+
+  .footer-brand .logo { margin-bottom: 16px; }
+
+  .footer-brand p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    max-width: 320px;
+  }
+
+  .footer-col h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+
+  .footer-col ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .footer-col a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 13px;
+    transition: color 0.2s;
+  }
+
+  .footer-col a:hover { color: var(--text); }
+
+  .footer-bottom {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  /* === Live Counter === */
+  .live-counter {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* === Responsive === */
+  @media (max-width: 1024px) {
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: none; }
+    .stat:nth-child(3) { padding-left: 0; border-bottom: none; padding-top: 24px; border-top: 1px solid var(--border); }
+    .stat:nth-child(4) { padding-top: 24px; border-top: 1px solid var(--border); }
+    .products { grid-template-columns: 1fr; }
+    .perf-grid { grid-template-columns: 1fr; gap: 48px; }
+    .perf-narrative { position: static; }
+    .why-grid { grid-template-columns: 1fr; }
+    .cta-content { grid-template-columns: 1fr; }
+    .cta-box { padding: 48px 32px; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    nav { padding: 16px 20px; }
+    .nav-links { gap: 16px; }
+    .nav-links a:not(.nav-cta) { display: none; }
+    section, .hero, .quote-strip, .cta-section { padding-left: 20px; padding-right: 20px; }
+    .hero-stats { grid-template-columns: 1fr; }
+    .stat { border-right: none !important; padding-left: 0 !important; padding-right: 0 !important; padding-bottom: 20px; padding-top: 20px; border-bottom: 1px solid var(--border); }
+    .stat:last-child { border-bottom: none; }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 24px; }
+    .section-meta { text-align: left; }
+    .form-row { grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+    .footer-bottom { flex-direction: column; gap: 8px; }
+    .perf-table-header, .perf-row { grid-template-columns: 1.4fr 1fr 1fr; }
+    .perf-table-header span:nth-child(3), .perf-row > *:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav>
+  <a href="#" class="logo" aria-label="CoCloud.ai home">
+    <img src="assets/bcb4e445f6e280ac97f116551bcaeaca.png" alt="CoCloud.ai" />
+  </a>
+  <div class="nav-links">
+    <a href="#products">Compute</a>
+    <a href="#performance">Benchmarks</a>
+    <a href="#research">Research</a>
+    <a href="#contact" class="nav-cta">Talk to Sales</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero-tag">
+    <span class="pulse-dot"></span>
+    <span class="mono">96 NODES LIVE · AKRON, OH · 1Q 2026</span>
+  </div>
+
+  <h1>
+    The high-performance<br>
+    GPU cloud for teams that<br>
+    <span class="accent">ship at inference speed.</span>
+  </h1>
+
+  <p class="hero-sub">
+    Bare-metal B300 NVL8 clusters, NVFP4-optimized inference stack, and the operational know-how to extract every token of throughput your model can deliver.
+  </p>
+
+  <div class="hero-actions">
+    <a href="#contact" class="btn-primary">Reserve compute <span class="arrow">→</span></a>
+    <a href="#performance" class="btn-secondary">View benchmarks <span class="arrow">→</span></a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-label">Peak Throughput</div>
+      <div class="stat-value live-counter" data-target="12518">0<span class="stat-unit">tok/s</span></div>
+      <div class="stat-meta">DeepSeek R1 · single node</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">FP4 Compute</div>
+      <div class="stat-value">13,924<span class="stat-unit">PFLOPS</span></div>
+      <div class="stat-meta">Phase 1 · 96 nodes</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">HBM3e per GPU</div>
+      <div class="stat-value">288<span class="stat-unit">GB</span></div>
+      <div class="stat-meta">2x vs H200</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Uptime</div>
+      <div class="stat-value">99.95<span class="stat-unit">%</span></div>
+      <div class="stat-meta"><span class="green">●</span> 30-day trailing</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRODUCTS ============ -->
+<section id="products">
+  <div class="section-header">
+    <div>
+      <div class="section-num">// 01 — COMPUTE</div>
+      <h2 class="section-title">Two ways to <em>buy compute today,</em> <span style="color: var(--text-dim);">+ a way to lock in tomorrow.</span></h2>
+    </div>
+    <div class="section-meta">
+      All deployments run on Tier 3 datacenter facilities with 24/7 NOC, redundant power, and dedicated InfiniBand fabric.
+    </div>
+  </div>
+
+  <div class="products">
+    <div class="product-card featured">
+      <div class="product-tag">★ Most Popular</div>
+      <h3 class="product-title">B300 Reserved Cluster</h3>
+      <p class="product-desc">Multi-node B300 capacity on 1–5 year contracts. Best unit economics for production inference.</p>
+
+      <div class="product-specs">
+        <div class="spec-row">
+          <span class="spec-label">Min commit</span>
+          <span class="spec-value">8 nodes / 64 GPUs</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Interconnect</span>
+          <span class="spec-value">3.2 Tb/s IB per node</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">SLA</span>
+          <span class="spec-value">99.5% uptime</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Term</span>
+          <span class="spec-value">12 / 36 / 60 mo</span>
+        </div>
+      </div>
+
+      <div class="product-price">
+        <span class="price-currency">from $</span>
+        <span class="price-amount">3.80</span>
+        <span class="price-period">/ GPU·hr</span>
+      </div>
+
+      <a href="#contact" class="product-cta">Request quote <span class="arrow">→</span></a>
+    </div>
+
+    <div class="product-card">
+      <div class="product-tag">On-demand</div>
+      <h3 class="product-title">B300 Single Node</h3>
+      <p class="product-desc">8x B300 NVL8 bare-metal access. Ideal for benchmarking and short-term workloads.</p>
+
+      <div class="product-specs">
+        <div class="spec-row">
+          <span class="spec-label">Provisioning</span>
+          <span class="spec-value">&lt; 30 min</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Min term</span>
+          <span class="spec-value">1 hour</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Storage</span>
+          <span class="spec-value">30 TB NVMe inc.</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Network</span>
+          <span class="spec-value">10 Gbps egress</span>
+        </div>
+      </div>
+
+      <div class="product-price">
+        <span class="price-currency">from $</span>
+        <span class="price-amount">6.50</span>
+        <span class="price-period">/ GPU·hr</span>
+      </div>
+
+      <a href="#contact" class="product-cta">Get access <span class="arrow">→</span></a>
+    </div>
+
+    <div class="product-card">
+      <div class="product-tag">Forward</div>
+      <h3 class="product-title">Reserve Future Capacity</h3>
+      <p class="product-desc">Lock in next-gen GPUs before they ship. Pre-commit to B300, GB300, R200, and other allocations from upcoming buildouts.</p>
+
+      <div class="product-specs">
+        <div class="spec-row">
+          <span class="spec-label">GPUs</span>
+          <span class="spec-value">B300 · GB300 · R200</span>
+        </div>
+      </div>
+
+      <div class="product-price">
+        <span class="price-currency">starting</span>
+        <span class="price-amount" style="font-size: 32px;">Q3 '26</span>
+      </div>
+
+      <a href="#contact" class="product-cta">Talk to sales <span class="arrow">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PERFORMANCE ============ -->
+<section id="performance">
+  <div class="section-header">
+    <div>
+      <div class="section-num">// 02 — BENCHMARKS</div>
+      <h2 class="section-title">First-party data, <em>fully reproducible.</em></h2>
+    </div>
+    <div class="section-meta">
+      All numbers from in-house testing on production B300 NVL8.
+    </div>
+  </div>
+
+  <div class="perf-grid">
+    <div class="perf-narrative">
+      <h3>Numbers we'd <em>stake our name on.</em></h3>
+      <p>Five Tier-S open-weight models, three workload profiles, full concurrency sweep. NVFP4 quantization, SGLang serving, TP=8 across 8x B300 NVL8.</p>
+      <p>Implied gross margin assumes self-hosted inference cost vs OpenRouter listed pricing. The spread tells you where the market currently prices inference operations.</p>
+      <div class="source">
+        DATA · 2026-04-15 · DRIVER 595.58.03
+      </div>
+    </div>
+
+    <div class="perf-table-wrap">
+      <div class="perf-table-header">
+        <span>Model · 1k1k</span>
+        <span>Tok/s</span>
+        <span>Tok/s/GPU</span>
+        <span>Margin</span>
+      </div>
+
+      <div class="perf-row">
+        <div class="perf-model">Qwen 3.5 397B</div>
+        <div class="perf-bar-wrap">
+          <span class="perf-num">11,124</span>
+          <div class="perf-bar-track"><div class="perf-bar-fill" style="width: 89%; animation-delay: 0.1s;"></div></div>
+        </div>
+        <span class="perf-num">1,391</span>
+        <span class="perf-margin">88.9%</span>
+      </div>
+
+      <div class="perf-row">
+        <div class="perf-model">DeepSeek R1</div>
+        <div class="perf-bar-wrap">
+          <span class="perf-num">12,518</span>
+          <div class="perf-bar-track"><div class="perf-bar-fill" style="width: 100%; animation-delay: 0.2s;"></div></div>
+        </div>
+        <span class="perf-num">1,565</span>
+        <span class="perf-margin">83.8%</span>
+      </div>
+
+      <div class="perf-row">
+        <div class="perf-model">GLM-5.1</div>
+        <div class="perf-bar-wrap">
+          <span class="perf-num">8,953</span>
+          <div class="perf-bar-track"><div class="perf-bar-fill" style="width: 71%; animation-delay: 0.3s;"></div></div>
+        </div>
+        <span class="perf-num">1,119</span>
+        <span class="perf-margin">77.8%</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHY US ============ -->
+<section>
+  <div class="section-header">
+    <div>
+      <div class="section-num">// 03 — WHY COCLOUD</div>
+      <h2 class="section-title">What you actually get <em>besides GPUs.</em></h2>
+    </div>
+    <div class="section-meta">
+      A GPU is a commodity. The operating discipline that turns it into reliable production inference is not.
+    </div>
+  </div>
+
+  <div class="why-grid">
+    <div class="why-card">
+      <div class="why-num">01</div>
+      <h3 class="why-title">Operational know-how, not rented racks.</h3>
+      <p class="why-body">We discovered the <strong>+27% throughput uplift</strong> from driver 595 by running the test ourselves. Driver pinning, NCCL tuning, framework version matching, kernel selection — these decisions ship with every cluster.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-num">02</div>
+      <h3 class="why-title">Bare metal, zero virtualization tax.</h3>
+      <p class="why-body">No hypervisor overhead. No noisy neighbors. Direct PCIe topology access for <strong>full NVLink 5 bandwidth</strong> and InfiniBand RDMA at line rate. You see exactly what the GPU sees.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-num">03</div>
+      <h3 class="why-title">Backed by long-term capital.</h3>
+      <p class="why-body">Spun out from <strong>Cornerstone Capital</strong>, a $25B AUM investment platform. We're not flipping GPUs for a quick exit — we're building a multi-decade infrastructure business with five-year capacity contracts already in hand.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUOTE ============ -->
+<div class="quote-strip">
+  <blockquote>
+    "GPU is a commodity. <em>Operating it well</em> is not.<br>That gap is where infrastructure margins live."
+  </blockquote>
+  <div class="quote-attr">— FROM OUR APRIL 2026 BENCHMARK REPORT</div>
+</div>
+
+<!-- ============ CTA ============ -->
+<section class="cta-section" id="contact">
+  <div class="cta-box">
+    <div class="cta-content">
+      <div>
+        <h2>Talk to someone who has <em>actually shipped</em> a B300 cluster.</h2>
+        <p>Tell us about your workload. We'll come back within 24 hours with a sized configuration, an honest throughput estimate, and a price.</p>
+      </div>
+      <form class="contact-form" onsubmit="event.preventDefault(); alert('Thanks — we\u0027ll be in touch within 24 hours.'); this.reset();">
+        <div class="form-row">
+          <input type="text" placeholder="Name" required />
+          <input type="text" placeholder="Company" required />
+        </div>
+        <input type="email" placeholder="Work email" required />
+        <select required>
+          <option value="">Workload type</option>
+          <option>Inference — production</option>
+          <option>Inference — research / eval</option>
+          <option>Training / fine-tuning</option>
+          <option>Other / not sure yet</option>
+        </select>
+        <textarea placeholder="Briefly: model, expected QPS, SLA needs, target start date" rows="3"></textarea>
+        <button type="submit">Request consultation →</button>
+        <div class="contact-direct">
+          Or email us directly: <a href="/cdn-cgi/l/email-protection#fb889a979e88bb98949897948e9fd59a92"><span class="__cf_email__" data-cfemail="d5a6b4b9b0a695b6bab6b9baa0b1fbb4bc">[email&#160;protected]</span></a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="#" class="logo" aria-label="CoCloud.ai home">
+        <img src="assets/bcb4e445f6e280ac97f116551bcaeaca.png" alt="CoCloud.ai" />
+      </a>
+      <p>High-performance GPU infrastructure for production AI. Operated by Cornerstone Cloud Inc., a Cornerstone Capital portfolio company.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Compute</h4>
+      <ul>
+        <li><a href="#products">Reserved clusters</a></li>
+        <li><a href="#products">On-demand nodes</a></li>
+        <li><a href="#">Pricing</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Research</h4>
+      <ul>
+        <li><a href="#performance">B300 Benchmarks</a></li>
+        <li><a href="#">Engineering Blog</a></li>
+        <li><a href="#">Newsletter</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Datacenters</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 CoCloud.ai</span>
+  </div>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  // Animated counter for hero stat
+  function animateCounter(el, target, duration = 1800) {
+    const start = 0;
+    const startTime = performance.now();
+    function tick(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      const current = Math.round(start + (target - start) * eased);
+      el.firstChild.nodeValue = current.toLocaleString();
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  document.querySelectorAll('.live-counter').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    if (target) {
+      // Initialize text node
+      el.firstChild.nodeValue = '0';
+      // Trigger after a small delay
+      setTimeout(() => animateCounter(el, target), 400);
+    }
+  });
+
+  // Smooth scroll handling already handled by CSS scroll-behavior
+</script>
+
+</body>
+</html>
